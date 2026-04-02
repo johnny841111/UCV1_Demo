@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="zh-TW">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>安全付款 - Unified Checkout</title>
+        <style>
+            /* 基本樣式 */
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+            body {
+                font-family: "Microsoft JhengHei", Arial, sans-serif;
+                background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+                min-height: 100vh;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                padding: 20px;
+            }
+            .container {
+                background: white;
+                border-radius: 12px;
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+                padding: 30px;
+                max-width: 500px;
+                width: 100%;
+                animation: fadeIn 0.5s ease-in-out;
+                position: relative;
+                overflow: hidden;
+            }
+            @keyframes fadeIn {
+                from {
+                    opacity: 0;
+                    transform: translateY(-20px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+            h2 {
+                color: #333;
+                text-align: center;
+                margin-bottom: 20px;
+                font-size: 24px;
+            }
+            .input-group {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                margin-bottom: 20px;
+            }
+            label {
+                font-size: 14px;
+                color: #666;
+            }
+            input {
+                padding: 12px;
+                border: 1px solid #ddd;
+                border-radius: 8px;
+                font-size: 16px;
+                transition: border-color 0.3s;
+            }
+            input:focus {
+                border-color: #4caf50;
+                outline: none;
+            }
+            button {
+                padding: 12px;
+                background-color: #4caf50;
+                color: white;
+                border: none;
+                border-radius: 8px;
+                font-size: 16px;
+                cursor: pointer;
+                transition:
+                    background-color 0.3s,
+                    transform 0.2s;
+            }
+            button:hover {
+                background-color: #45a049;
+            }
+            button:active {
+                transform: scale(0.98);
+            }
+            button:disabled {
+                background-color: #cccccc;
+                cursor: not-allowed;
+            }
+            .security-note {
+                font-size: 12px;
+                color: #888;
+                text-align: center;
+                margin-top: 15px;
+            }
+            .security-note i {
+                color: #4caf50;
+                margin-right: 5px;
+            }
+            #result {
+                margin-top: 20px;
+                font-size: 14px;
+                white-space: pre-wrap;
+            }
+            .status-message {
+                padding: 12px;
+                border-radius: 8px;
+                margin-top: 10px;
+                animation: slideIn 0.3s ease-in-out;
+            }
+            @keyframes slideIn {
+                from {
+                    opacity: 0;
+                    transform: translateY(10px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+            .success {
+                background-color: #d4edda;
+                border: 1px solid #c3e6cb;
+                color: #155724;
+            }
+            .error {
+                background-color: #f8d7da;
+                border: 1px solid #f5c6cb;
+                color: #721c24;
+            }
+            .loading {
+                background-color: #e2f0fb;
+                border: 1px solid #b8daff;
+                color: #004085;
+            }
+            .hidden {
+                display: none;
+            }
+            .visible {
+                display: block;
+            }
+
+            /* 成功頁面樣式 */
+            .success-container {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: white;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                padding: 30px;
+                transform: translateY(100%);
+                transition: transform 0.5s ease-in-out;
+                z-index: 10;
+            }
+            .success-container.show {
+                transform: translateY(0);
+            }
+            .success-icon {
+                width: 80px;
+                height: 80px;
+                border-radius: 50%;
+                background: #4caf50;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                margin-bottom: 20px;
+                animation: scaleIn 0.5s ease-in-out;
+            }
+            @keyframes scaleIn {
+                0% {
+                    transform: scale(0);
+                }
+                60% {
+                    transform: scale(1.1);
+                }
+                100% {
+                    transform: scale(1);
+                }
+            }
+            .success-icon svg {
+                width: 50px;
+                height: 50px;
+                fill: white;
+            }
+            .success-title {
+                font-size: 24px;
+                color: #155724;
+                margin-bottom: 15px;
+                text-align: center;
+            }
+            .success-message {
+                font-size: 16px;
+                color: #666;
+                text-align: center;
+                margin-bottom: 30px;
+            }
+            .transaction-details {
+                width: 100%;
+                background: #f8f9fa;
+                border-radius: 8px;
+                padding: 15px;
+                margin-bottom: 20px;
+            }
+            .detail-row {
+                display: flex;
+                justify-content: space-between;
+                margin-bottom: 10px;
+                font-size: 14px;
+            }
+            .detail-row:last-child {
+                margin-bottom: 0;
+            }
+            .detail-label {
+                color: #888;
+            }
+            .detail-value {
+                color: #333;
+                font-weight: 500;
+            }
+
+            /* 步驟指示器 */
+            .verification-steps {
+                display: flex;
+                align-items: center;
+                margin: 20px 0;
+                width: 100%;
+            }
+            .step {
+                flex: 1;
+                text-align: center;
+                position: relative;
+            }
+            .step:not(:last-child)::after {
+                content: "";
+                position: absolute;
+                top: 15px;
+                right: -50%;
+                width: 100%;
+                height: 2px;
+                background-color: #ddd;
+                z-index: 1;
+            }
+            .step.active:not(:last-child)::after,
+            .step.completed:not(:last-child)::after {
+                background-color: #4caf50;
+            }
+            .step-icon {
+                width: 30px;
+                height: 30px;
+                border-radius: 50%;
+                background-color: #ddd;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: white;
+                margin: 0 auto 5px;
+                position: relative;
+                z-index: 2;
+            }
+            .step.active .step-icon,
+            .step.completed .step-icon {
+                background-color: #4caf50;
+            }
+            .step-label {
+                font-size: 12px;
+                color: #888;
+            }
+            .step.active .step-label,
+            .step.completed .step-label {
+                color: #4caf50;
+                font-weight: 500;
+            }
+            .step-icon i {
+                font-size: 14px;
+            }
+
+            /* 響應式設計 */
+            @media (max-width: 600px) {
+                .container {
+                    padding: 20px;
+                }
+                h2 {
+                    font-size: 20px;
+                }
+                input,
+                button {
+                    font-size: 14px;
+                }
+                .success-icon {
+                    width: 60px;
+                    height: 60px;
+                }
+                .success-icon svg {
+                    width: 35px;
+                    height: 35px;
+                }
+                .success-title {
+                    font-size: 20px;
+                }
+                .success-message {
+                    font-size: 14px;
+                }
+            }
+            /* 新增容器樣式 */
+            #buttonContainer,
+            #embeddedPaymentContainer {
+                margin-top: 20px;
+                min-height: 200px; /* 確保有空間顯示支付 UI */
+                border: 1px solid #ddd;
+                border-radius: 8px;
+                padding: 10px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container" id="mainContainer">
+            <h2>安全付款</h2>
+
+            
+            <div class="verification-steps">
+                <div class="step completed">
+                    <div class="step-icon">✓</div>
+                    <div class="step-label">輸入資料</div>
+                </div>
+                <div class="step" id="stepPayment">
+                    <div class="step-icon">2</div>
+                    <div class="step-label">付款</div>
+                </div>
+                <div class="step" id="stepComplete">
+                    <div class="step-icon">3</div>
+                    <div class="step-label">完成</div>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="price">請輸入付款金額 (TWD)</label>
+                <input
+                    type="number"
+                    id="price"
+                    placeholder="例如: 100"
+                    value="100"
+                    min="1"
+                    step="0.01"
+                />
+            </div>
+            <button id="checkoutButton">立即付款</button>
+            <div class="security-note">
+                <i>✓</i>採用 3DS 驗證，保障您的交易安全
+            </div>
+            <div id="buttonContainer"></div>
+            
+            <div id="embeddedPaymentContainer"></div>
+            
+            <div id="result"></div>
+
+            <!-- 成功頁面 -->
+            <div class="success-container" id="successContainer">
+                <div class="success-icon">
+                    <svg viewBox="0 0 24 24">
+                        <path
+                            d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"
+                        ></path>
+                    </svg>
+                </div>
+                <h3 class="success-title">交易成功！</h3>
+                <p class="success-message">
+                    您的付款已成功處理，感謝您的購買。
+                </p>
+
+                <div class="transaction-details">
+                    <div class="detail-row">
+                        <span class="detail-label">交易金額</span>
+                        <span class="detail-value" id="successAmount"
+                            >NT$ 0.00</span
+                        >
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">交易編號</span>
+                        <span class="detail-value" id="successTransactionId"
+                            >-</span
+                        >
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">付款方式</span>
+                        <span class="detail-value">信用卡 (VISA)</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">交易時間</span>
+                        <span class="detail-value" id="successTime">-</span>
+                    </div>
+                </div>
+
+                <button id="newTransactionBtn">進行新的交易</button>
+            </div>
+        </div>
+
+       <script>
+    // 輔助函數（保留原本的）
+    function parseJwt(token) {
+        try {
+            const base64Url = token.split(".")[1];
+            const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+            const jsonPayload = decodeURIComponent(
+                atob(base64)
+                    .split("")
+                    .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+                    .join("")
+            );
+            return JSON.parse(jsonPayload);
+        } catch (error) {
+            console.error("解析 JWT 失敗:", error);
+            return null;
+        }
+    }
+
+    function showStatusMessage(message, type) {
+        const result = document.getElementById("result");
+        result.classList.remove("hidden", "success", "error", "loading");
+        result.textContent = message;
+        result.classList.add("status-message", type, "visible");
+    }
+
+    function updateSteps(stepName) {
+        const steps = {
+            payment: document.getElementById("stepPayment"),
+            complete: document.getElementById("stepComplete"),
+        };
+        Object.values(steps).forEach((step) => step.classList.remove("active", "completed"));
+        if (stepName === "payment") steps.payment.classList.add("active");
+        else if (stepName === "complete") {
+            steps.payment.classList.add("completed");
+            steps.complete.classList.add("completed");
+        }
+    }
+
+    function showSuccessPage(data, price) {
+        const successContainer = document.getElementById("successContainer");
+        document.getElementById("successAmount").textContent = `NT$ ${parseFloat(price).toFixed(2)}`;
+        document.getElementById("successTransactionId").textContent = data.id || data.jti || "-";
+        const now = new Date();
+        document.getElementById("successTime").textContent = `${now.getFullYear()}/${(now.getMonth() + 1).toString().padStart(2, "0")}/${now.getDate().toString().padStart(2, "0")} ${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
+        successContainer.classList.add("show");
+        updateSteps("complete");
+    }
+
+    function resetPage() {
+        document.getElementById("successContainer").classList.remove("show");
+        document.getElementById("result").className = "hidden";
+        document.getElementById("buttonContainer").innerHTML = "";
+        document.getElementById("embeddedPaymentContainer").innerHTML = "";
+        updateSteps("payment");
+    }
+
+    // 1. 取得 Capture Context（後端已改成 /sessions）
+    async function loadCaptureContext(price) {
+        const response = await fetch("/api/get-capture-context", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ price }),
+        });
+        if (!response.ok) throw new Error("無法獲取 capture context");
+        return await response.text();   // 這就是完整的 JWT（v1）
+    }
+
+    // 2. 動態載入 v1 SDK（必須從 JWT 取出 clientLibrary）
+    function loadSDKFromCaptureContext(captureContextJWT) {
+        const jwtPayload = parseJwt(captureContextJWT);
+        if (!jwtPayload || !jwtPayload.ctx?.[0]?.data?.clientLibrary) {
+            throw new Error("無效的 capture context JWT");
+        }
+        const clientLibraryUrl = jwtPayload.ctx[0].data.clientLibrary;
+        const integrityValue = jwtPayload.ctx[0].data.clientLibraryIntegrity;
+
+        return new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = clientLibraryUrl;
+            script.integrity = integrityValue;
+            script.crossOrigin = "anonymous";
+            script.onload = () => {
+                console.log("✅ Unified Checkout v1 SDK 載入成功");
+                resolve();
+            };
+            script.onerror = () => reject(new Error("載入 SDK 失敗"));
+            document.head.appendChild(script);
+        });
+    }
+
+    // 3. v1 主流程（核心）
+    async function loadCheckout() {
+        const checkoutButton = document.getElementById("checkoutButton");
+        checkoutButton.disabled = true;
+
+        try {
+            let price = document.getElementById("price").value;
+            if (!price || isNaN(price) || Number(price) <= 0) {
+                throw new Error("請輸入有效的金額");
+            }
+            price = Number(price).toFixed(2);
+
+            updateSteps("payment");
+            showStatusMessage("正在處理付款...", "loading");
+
+            const captureContextJWT = await loadCaptureContext(price);
+            await loadSDKFromCaptureContext(captureContextJWT);
+
+            const client = await VAS.UnifiedCheckout(captureContextJWT);//highlight-line
+
+            const checkout = await client.createCheckout({
+                autoProcessing: true //highlight-line
+            });
+
+            // ← 這裡就是修正重點
+            const resultJWT = await checkout.mount({
+                paymentSelection: "#buttonContainer",
+                paymentScreen: "#embeddedPaymentContainer"
+            });
+
+            console.log("✅ v1 支付完成結果:", resultJWT);
+
+            const parsedResult = parseJwt(resultJWT);
+            if (parsedResult && parsedResult.outcome === "AUTHORIZED") {
+                showSuccessPage(parsedResult, price);
+                showStatusMessage("支付成功！", "success");
+            } else {
+                throw new Error(parsedResult?.message || "支付失敗");
+            }
+
+        } catch (error) {
+            console.error("錯誤:", error);
+            showStatusMessage("錯誤: " + error.message, "error");
+        } finally {
+            checkoutButton.disabled = false;
+        }
+    }
+
+    // 事件綁定
+    document.getElementById("checkoutButton").addEventListener("click", loadCheckout);
+    document.getElementById("newTransactionBtn").addEventListener("click", resetPage);
+</script>
+    </body>
+</html>
